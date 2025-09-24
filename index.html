@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Planner de Estudos — ADS</title>
+  <style>
+    :root {
+      --bg: #0f172a;           /* slate-900 */
+      --bg-soft: #111827;      /* gray-900 */
+      --panel: #0b1324;        
+      --text: #e5e7eb;         /* gray-200 */
+      --muted: #94a3b8;        /* slate-400 */
+      --primary: #60a5fa;      /* blue-400 */
+      --primary-strong: #2563eb; /* blue-600 */
+      --positive: #34d399;     /* emerald-400 */
+      --warning: #fbbf24;      /* amber-400 */
+      --danger: #f87171;       /* red-400 */
+      --ring: rgba(96,165,250,.35);
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    body.light {
+      --bg: #f8fafc;           /* slate-50 */
+      --bg-soft: #f1f5f9;       /* slate-100 */
+      --panel: #ffffff; 
+      --text: #0f172a;          /* slate-900 */
+      --muted: #475569;         /* slate-600 */
+      --primary: #2563eb;       /* blue-600 */
+      --primary-strong: #1d4ed8;/* blue-700 */
+      --positive: #059669;      /* emerald-600 */
+      --warning: #d97706;       /* amber-600 */
+      --danger: #dc2626;        /* red-600 */
+      --ring: rgba(37,99,235,.25);
+      --shadow: 0 8px 24px rgba(2,6,23,.1);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: linear-gradient(180deg, var(--bg) 0%, var(--bg-soft) 100%);
+      color: var(--text);
+    }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      backdrop-filter: saturate(120%) blur(8px);
+      background: linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,0));
+      padding: 18px 20px 12px; border-bottom: 1px solid rgba(148,163,184,.12);
+    }
+    .wrap { max-width: 1200px; margin: 0 auto; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    h1 { font-size: 20px; margin: 0 12px 0 0; letter-spacing: .3px; }
+
+    .pill { display: inline-flex; align-items: center; gap: 8px; background: var(--panel); color: var(--text); border: 1px solid rgba(148,163,184,.18); padding: 10px 12px; border-radius: 999px; box-shadow: var(--shadow); }
+    .pill input, .pill select { background: transparent; border: none; outline: none; color: var(--text); font-size: 14px; min-width: 120px; }
+    .pill input::placeholder { color: var(--muted); }
+
+    .btn { border: 1px solid rgba(148,163,184,.25); background: var(--panel); color: var(--text); padding: 10px 14px; border-radius: 14px; cursor: pointer; transition: transform .06s ease, background .2s ease, border-color .2s ease; box-shadow: var(--shadow); }
+    .btn:hover { transform: translateY(-1px); border-color: var(--primary); }
+    .btn.primary { background: linear-gradient(135deg, var(--primary), var(--primary-strong)); color: white; border: none; }
+    .btn.ghost { background: transparent; border-color: rgba(148,163,184,.35); }
+
+    main { max-width: 1200px; margin: 20px auto; display: grid; grid-template-columns: 1.2fr 2.6fr 1.2fr; gap: 16px; padding: 0 20px 40px; }
+    @media (max-width: 1024px) { main { grid-template-columns: 1fr; } }
+
+    .card { background: var(--panel); border: 1px solid rgba(148,163,184,.15); border-radius: 18px; box-shadow: var(--shadow); }
+    .card h2 { margin: 0 0 8px; font-size: 16px; }
+    .card .content { padding: 16px; }
+
+    .kanban { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media (max-width: 900px) { .kanban { grid-template-columns: 1fr; } }
+    .col { display: flex; flex-direction: column; gap: 10px; min-height: 200px; padding: 10px; border-radius: 16px; background: linear-gradient(180deg, rgba(148,163,184,.06), rgba(148,163,184,.03)); border: 1px dashed rgba(148,163,184,.25); }
+    .col h3 { display: flex; justify-content: space-between; align-items: center; margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+
+    .task { background: var(--panel); border: 1px solid rgba(148,163,184,.25); border-radius: 16px; padding: 12px; display: grid; gap: 8px; cursor: grab; }
+    .task:active { cursor: grabbing; }
+    .task .title { font-weight: 600; }
+    .task .meta { display: flex; flex-wrap: wrap; gap: 8px; color: var(--muted); font-size: 12px; }
+    .badge { padding: 4px 8px; border-radius: 999px; font-size: 11px; border: 1px solid rgba(148,163,184,.35); }
+    .badge.high { color: white; background: linear-gradient(135deg, var(--danger), #ef4444); border: none; }
+    .badge.medium { background: rgba(251,191,36,.15); color: var(--warning); }
+    .badge.low { background: rgba(52,211,153,.12); color: var(--positive); }
+
+    .toolbar { display: flex; gap: 8px; justify-content: flex-end; }
+
+    .muted { color: var(--muted); }
+
+    /* Modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,.6); display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal { width: 100%; max-width: 560px; background: var(--panel); border: 1px solid rgba(148,163,184,.2); border-radius: 18px; box-shadow: var(--shadow); }
+    .modal header { position: static; background: transparent; border-bottom: 1px solid rgba(148,163,184,.15); padding: 16px; }
+    .modal .content { padding: 16px; display: grid; gap: 12px; }
+    .modal .grid { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+    @media (max-width: 560px) { .modal .grid { grid-template-columns: 1fr; } }
+    .field { display: grid; gap: 6px; }
+    .field input, .field select, .field textarea { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(148,163,184,.35); background: var(--bg-soft); color: var(--text); outline: none; }
+    .field textarea { min-height: 90px; resize: vertical; }
+
+    /* Timer */
+    .timer { display: grid; gap: 8px; text-align: center; }
+    .timer .display { font-size: 40px; font-weight: 700; letter-spacing: 1px; }
+    .timer .mode { font-size: 12px; color: var(--muted); letter-spacing: .6px; }
+
+    /* Chart */
+    .chart-wrap { display: grid; gap: 10px; }
+    canvas { width: 100%; height: 220px; background: linear-gradient(180deg, rgba(148,163,184,.06), rgba(148,163,184,.02)); border: 1px solid rgba(148,163,184,.15); border-radius: 12px; }
+
+    /* Toggles & utilities */
+    .spacer { flex: 1; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="light">
+  <header>
+    <div class="wrap row">
+      <h1>📚 Planner de Estudos — ADS</h1>
+      <div class="pill">
+        <input id="search" type="search" placeholder="Buscar tarefas…" aria-label="Buscar tarefas" />
+      </div>
+      <div class="pill">
+        <label for="subjectFilter" class="muted" style="margin-right:6px">Disciplina:</label>
+        <select id="subjectFilter" aria-label="Filtrar por disciplina">
+          <option value="">Todas</option>
+        </select>
+      </div>
+      <div class="spacer"></div>
+      <button id="themeBtn" class="btn ghost" title="Alternar tema">🌗 Tema</button>
+      <button id="exportBtn" class="btn ghost" title="Exportar tarefas">⤓ Exportar</button>
+      <button id="importBtn" class="btn ghost" title="Importar tarefas">⤒ Importar</button>
+      <input id="importFile" type="file" accept="application/json" class="hidden" />
+      <button id="newTaskBtn" class="btn primary" title="Nova tarefa">＋ Nova tarefa</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="content">
+        <h2>⏱️ Pomodoro</h2>
+        <div class="timer">
+          <div class="mode" id="timerMode">Trabalho</div>
+          <div class="display" id="timerDisplay">25:00</div>
+          <div class="toolbar">
+            <button id="startPauseBtn" class="btn">Iniciar</button>
+            <button id="resetBtn" class="btn ghost">Reset</button>
+          </div>
+          <small class="muted">Ciclo: 25min trabalho → 5min pausa (alterna automaticamente)</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Quadro Kanban">
+      <div class="content">
+        <h2>📌 Tarefas</h2>
+        <div class="kanban">
+          <div class="col" id="col-todo" data-status="todo" aria-label="A Fazer" tabindex="0">
+            <h3>A Fazer <span class="muted" id="count-todo">(0)</span></h3>
+            <!-- tasks here -->
+          </div>
+          <div class="col" id="col-doing" data-status="doing" aria-label="Fazendo" tabindex="0">
+            <h3>Fazendo <span class="muted" id="count-doing">(0)</span></h3>
+          </div>
+          <div class="col" id="col-done" data-status="done" aria-label="Concluídas" tabindex="0">
+            <h3>Concluídas <span class="muted" id="count-done">(0)</span></h3>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="content chart-wrap">
+        <h2>📊 Progresso</h2>
+        <canvas id="statusChart" width="600" height="220" aria-label="Gráfico de tarefas por status"></canvas>
+        <small class="muted">Dica: arraste as tarefas entre colunas para atualizar o gráfico.</small>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Nova/Editar Tarefa -->
+  <div class="modal-backdrop" id="taskModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+    <div class="modal">
+      <header class="row">
+        <h2 id="taskModalTitle">Nova tarefa</h2>
+        <div class="spacer"></div>
+        <button id="closeModalBtn" class="btn ghost" aria-label="Fechar">✕</button>
+      </header>
+      <div class="content">
+        <form id="taskForm">
+          <input type="hidden" id="taskId" />
+          <div class="field">
+            <label for="title">Título</label>
+            <input id="title" required maxlength="80" placeholder="Ex.: Estudar HTML semântico" />
+          </div>
+          <div class="grid">
+            <div class="field">
+              <label for="subject">Disciplina</label>
+              <input id="subject" list="subjectList" placeholder="Ex.: Front-end, BD, POO…" />
+              <datalist id="subjectList"></datalist>
+            </div>
+            <div class="field">
+              <label for="dueDate">Prazo</label>
+              <input id="dueDate" type="date" />
+            </div>
+          </div>
+          <div class="grid">
+            <div class="field">
+              <label for="priority">Prioridade</label>
+              <select id="priority">
+                <option value="low">Baixa</option>
+                <option value="medium">Média</option>
+                <option value="high">Alta</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="status">Status</label>
+              <select id="status">
+                <option value="todo">A Fazer</option>
+                <option value="doing">Fazendo</option>
+                <option value="done">Concluída</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="description">Descrição</label>
+            <textarea id="description" placeholder="Notas, links e lembretes…"></textarea>
+          </div>
+          <div class="toolbar">
+            <button type="button" id="deleteBtn" class="btn ghost">Excluir</button>
+            <div class="spacer"></div>
+            <button type="submit" class="btn primary">Salvar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ------------------------------
+    // Estado & Persistência
+    // ------------------------------
+    const STORAGE_KEY = 'ads_planner_tasks_v1';
+    const THEME_KEY = 'ads_planner_theme';
+
+    /** @type {Array<{id:string,title:string,subject:string,dueDate:string,priority:'low'|'medium'|'high',description:string,status:'todo'|'doing'|'done'}>} */
+    let tasks = [];
+
+    const $ = (q, el=document) => el.querySelector(q);
+    const $$ = (q, el=document) => [...el.querySelectorAll(q)];
+
+    function load() {
+      try { tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { tasks = []; }
+      const theme = localStorage.getItem(THEME_KEY) || 'light';
+      document.body.className = theme;
+    }
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      renderAll();
+    }
+
+    // ------------------------------
+    // Renderização
+    // ------------------------------
+    function renderAll() {
+      renderSubjects();
+      renderKanban();
+      renderCounts();
+      drawChart();
+    }
+
+    function renderSubjects() {
+      const subjects = [...new Set(tasks.map(t => t.subject).filter(Boolean))].sort();
+      const subjectFilter = $('#subjectFilter');
+      subjectFilter.innerHTML = '<option value="">Todas</option>' + subjects.map(s => `<option>${s}</option>`).join('');
+      $('#subjectList').innerHTML = subjects.map(s => `<option value="${s}"></option>`).join('');
+    }
+
+    function filteredTasks() {
+      const term = $('#search').value.trim().toLowerCase();
+      const subj = $('#subjectFilter').value;
+      return tasks.filter(t => {
+        const okSubj = !subj || t.subject === subj;
+        const hay = (t.title + ' ' + (t.description||'') + ' ' + (t.subject||'')).toLowerCase();
+        const okTerm = !term || hay.includes(term);
+        return okSubj && okTerm;
+      });
+    }
+
+    function renderKanban() {
+      const byStatus = { todo: [], doing: [], done: [] };
+      for (const t of filteredTasks()) byStatus[t.status||'todo'].push(t);
+
+      for (const status of ['todo','doing','done']) {
+        const col = $(`#col-${status}`);
+        // Clear tasks except the header (first child h3)
+        col.querySelectorAll('.task').forEach(n => n.remove());
+        for (const t of byStatus[status]) {
+          const el = document.createElement('article');
+          el.className = 'task';
+          el.draggable = true; el.dataset.id = t.id;
+          el.innerHTML = `
+            <div class="title">${escapeHtml(t.title)}</div>
+            <div class="meta">
+              ${t.subject ? `<span class="badge">${escapeHtml(t.subject)}</span>` : ''}
+              <span class="badge ${t.priority}">${prioLabel(t.priority)}</span>
+              ${t.dueDate ? `<span>📅 ${fmtDate(t.dueDate)}</span>` : ''}
+            </div>
+            ${t.description ? `<div class="muted" style="font-size:12px; white-space:pre-line;">${escapeHtml(truncate(t.description, 140))}</div>` : ''}
+            <div class="toolbar">
+              <button class="btn ghost edit">Editar</button>
+            </div>
+          `;
+          el.addEventListener('dragstart', onDragStart);
+          el.addEventListener('dblclick', () => openModal('edit', t.id));
+          el.querySelector('.edit').addEventListener('click', () => openModal('edit', t.id));
+          col.appendChild(el);
+        }
+      }
+    }
+
+    function renderCounts() {
+      const counts = countByStatus(tasks);
+      $('#count-todo').textContent = `(${counts.todo})`;
+      $('#count-doing').textContent = `(${counts.doing})`;
+      $('#count-done').textContent = `(${counts.done})`;
+    }
+
+    function countByStatus(list) {
+      const r = { todo:0, doing:0, done:0 };
+      for (const t of list) r[t.status||'todo']++;
+      return r;
+    }
+
+    // ------------------------------
+    // Modal de Tarefa
+    // ------------------------------
+    function openModal(mode='new', id=null) {
+      const title = mode === 'new' ? 'Nova tarefa' : 'Editar tarefa';
+      $('#taskModalTitle').textContent = title;
+      $('#taskModalBackdrop').style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+
+      if (mode === 'new') {
+        $('#taskId').value = '';
+        $('#title').value = '';
+        $('#subject').value = '';
+        $('#dueDate').value = '';
+        $('#priority').value = 'medium';
+        $('#status').value = 'todo';
+        $('#description').value = '';
+        $('#deleteBtn').classList.add('hidden');
+      } else {
+        const t = tasks.find(t => t.id === id);
+        if (!t) return;
+        $('#taskId').value = t.id;
+        $('#title').value = t.title;
+        $('#subject').value = t.subject || '';
+        $('#dueDate').value = t.dueDate || '';
+        $('#priority').value = t.priority || 'medium';
+        $('#status').value = t.status || 'todo';
+        $('#description').value = t.description || '';
+        $('#deleteBtn').classList.remove('hidden');
+      }
+      setTimeout(()=> $('#title').focus(), 10);
+    }
+
+    function closeModal() {
+      $('#taskModalBackdrop').style.display = 'none';
+      document.body.style.overflow = '';
+    }
+
+    $('#newTaskBtn').addEventListener('click', () => openModal('new'));
+    $('#closeModalBtn').addEventListener('click', closeModal);
+    $('#taskModalBackdrop').addEventListener('click', (e) => { if (e.target.id === 'taskModalBackdrop') closeModal(); });
+
+    $('#taskForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = $('#taskId').value || String(Date.now());
+      const data = {
+        id,
+        title: $('#title').value.trim(),
+        subject: $('#subject').value.trim(),
+        dueDate: $('#dueDate').value,
+        priority: $('#priority').value,
+        status: $('#status').value,
+        description: $('#description').value.trim()
+      };
+      if (!data.title) { alert('Informe um título.'); return; }
+      const exists = tasks.some(t => t.id === id);
+      if (exists) tasks = tasks.map(t => t.id === id ? data : t);
+      else tasks.push(data);
+      save();
+      closeModal();
+    });
+
+    $('#deleteBtn').addEventListener('click', () => {
+      const id = $('#taskId').value;
+      if (!id) return;
+      if (confirm('Tem certeza que deseja excluir esta tarefa?')) {
+        tasks = tasks.filter(t => t.id !== id);
+        save();
+        closeModal();
+      }
+    });
+
+    // ------------------------------
+    // Drag & Drop
+    // ------------------------------
+    function onDragStart(ev) { ev.dataTransfer.setData('text/plain', ev.currentTarget.dataset.id); }
+    for (const col of $$('.col')) {
+      col.addEventListener('dragover', (ev) => ev.preventDefault());
+      col.addEventListener('drop', (ev) => {
+        ev.preventDefault();
+        const id = ev.dataTransfer.getData('text/plain');
+        const status = col.dataset.status;
+        tasks = tasks.map(t => t.id === id ? { ...t, status } : t);
+        save();
+      });
+    }
+
+    // ------------------------------
+    // Busca, filtro, tema, import/export
+    // ------------------------------
+    $('#search').addEventListener('input', renderKanban);
+    $('#subjectFilter').addEventListener('change', renderKanban);
+
+    $('#themeBtn').addEventListener('click', () => {
+      const light = document.body.classList.contains('light');
+      document.body.classList.toggle('light', !light);
+      localStorage.setItem(THEME_KEY, !light ? 'light' : 'dark');
+    });
+
+    $('#exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(tasks, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'tarefas_ads.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    $('#importBtn').addEventListener('click', () => $('#importFile').click());
+    $('#importFile').addEventListener('change', (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const arr = JSON.parse(String(reader.result));
+          if (!Array.isArray(arr)) throw new Error('Formato inválido');
+          // Normalização simples
+          tasks = arr.map(x => ({
+            id: String(x.id || Date.now()+Math.random()),
+            title: String(x.title||'Sem título'),
+            subject: String(x.subject||''),
+            dueDate: String(x.dueDate||''),
+            priority: ['low','medium','high'].includes(x.priority)?x.priority:'medium',
+            status: ['todo','doing','done'].includes(x.status)?x.status:'todo',
+            description: String(x.description||'')
+          }));
+          save();
+        } catch (err) { alert('Não foi possível importar: ' + err.message); }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // ------------------------------
+    // Gráfico simples em Canvas
+    // ------------------------------
+    function drawChart() {
+      const c = $('#statusChart');
+      const ctx = c.getContext('2d');
+      const counts = countByStatus(tasks);
+      const data = [counts.todo, counts.doing, counts.done];
+      const labels = ['A Fazer','Fazendo','Concluídas'];
+
+      // Clear
+      ctx.clearRect(0,0,c.width,c.height);
+
+      // Axes
+      const pad = 40; const W = c.width; const H = c.height;
+      const chartW = W - pad*2; const chartH = H - pad*2;
+      ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad, pad); ctx.lineTo(pad, H-pad); ctx.lineTo(W-pad, H-pad); ctx.stroke();
+
+      const max = Math.max(5, ...data);
+      const barW = chartW / (data.length*2);
+
+      // Bars
+      for (let i=0;i<data.length;i++) {
+        const x = pad + (i*2+0.5)*barW;
+        const h = Math.round((data[i]/max) * (chartH - 10));
+        const y = H - pad - h;
+        // gradient
+        const grad = ctx.createLinearGradient(0, y, 0, y+h);
+        const [c1,c2] = i===0 ? ['#94a3b8','#64748b'] : i===1 ? ['#60a5fa','#2563eb'] : ['#34d399','#059669'];
+        grad.addColorStop(0, c1); grad.addColorStop(1, c2);
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, y, barW, h);
+
+        // label
+        ctx.fillStyle = 'rgba(229,231,235,0.9)';
+        ctx.font = '12px system-ui, -apple-system, Segoe UI, Roboto';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(data[i]), x + barW/2, y - 6);
+        ctx.fillStyle = 'rgba(148,163,184,0.9)';
+        ctx.fillText(labels[i], x + barW/2, H - pad + 16);
+      }
+    }
+
+    // ------------------------------
+    // Pomodoro Timer
+    // ------------------------------
+    let mode = 'work';
+    let remaining = 25*60; // seconds
+    let timer = null;
+
+    function updateTimerDisplay() {
+      const m = Math.floor(remaining/60).toString().padStart(2,'0');
+      const s = Math.floor(remaining%60).toString().padStart(2,'0');
+      $('#timerDisplay').textContent = `${m}:${s}`;
+      $('#timerMode').textContent = mode === 'work' ? 'Trabalho' : 'Pausa';
+    }
+
+    function tick() {
+      if (remaining>0) { remaining--; updateTimerDisplay(); }
+      else {
+        // alterna modo
+        mode = mode === 'work' ? 'break' : 'work';
+        remaining = mode === 'work' ? 25*60 : 5*60;
+        updateTimerDisplay();
+        beep();
+      }
+    }
+
+    function beep() {
+      try {
+        const ctx = new (window.AudioContext||window.webkitAudioContext)();
+        const o = ctx.createOscillator(); const g = ctx.createGain();
+        o.type='sine'; o.frequency.value=880; o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.001, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime+0.02);
+        o.start();
+        setTimeout(()=>{ g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+0.1); o.stop(ctx.currentTime+0.12); }, 120);
+      } catch {}
+    }
+
+    $('#startPauseBtn').addEventListener('click', () => {
+      if (timer) { clearInterval(timer); timer = null; $('#startPauseBtn').textContent = 'Iniciar'; }
+      else { timer = setInterval(tick, 1000); $('#startPauseBtn').textContent = 'Pausar'; }
+    });
+    $('#resetBtn').addEventListener('click', () => {
+      if (timer) { clearInterval(timer); timer = null; $('#startPauseBtn').textContent = 'Iniciar'; }
+      mode = 'work'; remaining = 25*60; updateTimerDisplay();
+    });
+
+    // ------------------------------
+    // Helpers
+    // ------------------------------
+    function prioLabel(p) { return p==='high'?'Alta':p==='medium'?'Média':'Baixa'; }
+    function fmtDate(iso) { try { const d = new Date(iso+'T00:00:00'); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});} catch { return iso; } }
+    function truncate(s, n) { return s.length>n ? s.slice(0, n-1)+'…' : s; }
+    function escapeHtml(s='') { return s.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[m])); }
+
+    // ------------------------------
+    // Boot
+    // ------------------------------
+    function seedIfEmpty() {
+      if (tasks.length) return;
+      tasks = [
+        { id: 't1', title: 'Revisar HTML semântico', subject: 'Front-end', dueDate: '', priority: 'medium', status: 'todo', description: 'Estruturar cabeçalho, navegação e conteúdo.' },
+        { id: 't2', title: 'Modelar banco de dados do projeto', subject: 'BD', dueDate: '', priority: 'high', status: 'doing', description: 'Entidades, relacionamentos e normalização.' },
+        { id: 't3', title: 'Estudar POO (herança e polimorfismo)', subject: 'POO', dueDate: '', priority: 'low', status: 'done', description: 'Resumo e exercícios.' }
+      ];
+    }
+
+    load();
+    if (!tasks.length) { seedIfEmpty(); save(); } else { renderAll(); }
+    updateTimerDisplay();
+  </script>
+</body>
+</html>
